@@ -111,8 +111,7 @@ public partial class ControllerMap : Resource
             }
             case InputEventJoypadButton or InputEventJoypadMotion:
             {
-                var connectedController = Input.GetConnectedJoypads();
-                JoyConnectionChanged(connectedController[@event.Device], true);
+                JoyConnectionChanged(@event.Device, true);
                 return;
             }
         }
