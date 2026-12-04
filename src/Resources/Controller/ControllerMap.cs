@@ -46,41 +46,33 @@ public partial class ControllerMap : Resource
 
     private void JoyConnectionChanged(long deviceId, bool connected)
     {
-        /*
-        GD.Print(Input.GetJoyName((int)deviceID));
-        var info = Input.GetJoyInfo((int)deviceID);
-        GD.Print($"{info} ---- {(connected ? "CONNECTED" : "DISCONECTED")}");
-        */
-        /*
-        { "vendor_id": 1406, "product_id": 8201, "raw_name": "Wolf Nintendo (virtual) pad" }
-        { "vendor_id": 1118, "product_id": 746, "raw_name": "Wolf X-Box One (virtual) pad" }
-        { "vendor_id": 1356, "product_id": 3302, "raw_name": "Wolf DualSense (virtual) pad" }
-        */
+        // A pad leaving changes nothing: the glyphs follow the input used last. When an app starts,
+        // Wolf moves every pad to the app's lobby while the UI is still on screen.
+        if (!connected || ControllerTypeOf((int)deviceId) is not { } type || type == UsedController)
+            return;
 
-        var oldController = UsedController;
-
-        if (connected)
-        {
-            UsedController = Input.GetJoyName((int)deviceId) switch
-            {
-                "Xbox 360 Controller" => ControllerType.XBox,
-                "Wolf X-Box One (virtual) pad" => ControllerType.XBox,
-                "Wolf DualSense (virtual) pad" => ControllerType.PS,
-                "Wolf Nintendo (virtual) pad" => ControllerType.Switch,
-                "Nintendo Switch Pro Controller" => ControllerType.Switch,
-                _ => ControllerType.XBox,
-            };
-        }
-        if (!connected)
-        {
-            var connectedController = Input.GetConnectedJoypads();
-            if (connectedController.Count == 0) UsedController = ControllerType.None;
-        }
-
-        if (UsedController == oldController) return;
-        
+        UsedController = type;
         Logger.LogInformation("{0} detected", Input.GetJoyName((int)deviceId));
         EmitSignalIconSetChanged();
+    }
+
+    // Picks the glyph set by the pad's USB vendor rather than its name: Godot's own Linux driver
+    // reports the kernel's device name, SDL (Godot 4.5+) its own ("DualSense Wireless Controller"),
+    // while the vendor stays the same.
+    // Null when Godot has no information on the device, as once the pad has been removed.
+    private static ControllerType? ControllerTypeOf(int deviceId)
+    {
+        // Godot 4.4 stores the ids as integers and Godot 4.5+ as strings, so read them as text.
+        var info = Input.GetJoyInfo(deviceId);
+        if (!info.TryGetValue("vendor_id", out var vendor) || !int.TryParse(vendor.ToString(), out var vendorId))
+            return null;
+
+        return vendorId switch
+        {
+            0x054C => ControllerType.PS, // Sony
+            0x057E => ControllerType.Switch, // Nintendo
+            _ => ControllerType.XBox,
+        };
     }
 
     public Texture2D GetIcon(ControllerButton button)
