@@ -1,11 +1,11 @@
 ARG BASE_APP_IMAGE=ghcr.io/games-on-whales/base-app:edge
-ARG GODOT_VERSION=4.4.1
+ARG GODOT_VERSION=4.8
 
 ###############################################################################################
 ##################### build wolf-ui ###########################################################
 ###############################################################################################
 # hadolint ignore=DL3006
-FROM mcr.microsoft.com/dotnet/sdk:8.0-noble AS builder
+FROM mcr.microsoft.com/dotnet/sdk:10.0-noble AS builder
 ARG GODOT_VERSION
 
 RUN <<_INSTALL_DOTNET
